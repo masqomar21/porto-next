@@ -6,16 +6,9 @@ import { useTheme } from "next-themes";
 import { usePathname, useRouter } from "next/navigation";
 import { Sun, Moon, Menu, X } from "lucide-react";
 
-const sectionLinkMap: Record<
-  string,
-  { label: string; href: string; type: string }
-> = {
-  about: { label: "About", href: "#about", type: "section" },
-  experience: { label: "Experience", href: "#experience", type: "section" },
-  skills: { label: "Skills", href: "#skills", type: "section" },
-  projects: { label: "Projects", href: "#projects", type: "section" },
-  contact: { label: "Contact", href: "#contact", type: "section" },
-};
+import { DEFAULT_NAV_LINKS, type NavLink } from "@/lib/nav";
+
+type LinkItem = { label: string; href: string; type: "section" | "page" };
 
 export default function Navbar({
   navbarData,
@@ -25,6 +18,7 @@ export default function Navbar({
     imageUrl?: string;
     darkImageUrl?: string;
     sectionOrder?: string[];
+    navLinks?: NavLink[];
   };
 }) {
   const [scrolled, setScrolled] = useState(false);
@@ -40,38 +34,14 @@ export default function Navbar({
       ? navbarData?.darkImageUrl || navbarData?.imageUrl
       : navbarData?.imageUrl || navbarData?.darkImageUrl;
 
-  const sectionOrder = navbarData?.sectionOrder || [
-    "hero",
-    "about",
-    "experience",
-    "skills",
-    "projects",
-    "blog",
-    "media",
-    "contact",
-  ];
-
   const isHome = pathname === "/";
-  const links: { label: string; href: string; type: string }[] = [];
+  const configured = navbarData?.navLinks?.filter((l) => l?.href && l.visible !== false);
+  const source: NavLink[] = configured?.length ? configured : DEFAULT_NAV_LINKS;
 
-  if (isHome) {
-    // On the homepage the sections live on this page, so link to the anchors.
-    sectionOrder.forEach((sectionId) => {
-      if (sectionLinkMap[sectionId]) links.push(sectionLinkMap[sectionId]);
-    });
-  } else {
-    // On sub-pages send visitors back to the matching homepage section.
-    sectionOrder.forEach((sectionId) => {
-      if (sectionLinkMap[sectionId]) {
-        const { label } = sectionLinkMap[sectionId];
-        links.push({ label, href: `/#${sectionId}`, type: "page" });
-      }
-    });
-  }
-
-  // Blog and Media are dedicated routes, not homepage anchors.
-  links.push({ label: "Blog", href: "/blog", type: "page" });
-  links.push({ label: "Media", href: "/media", type: "page" });
+  const links: LinkItem[] = source.map((l) => {
+    const href = l.href.startsWith("#") && !isHome ? `/${l.href}` : l.href;
+    return { label: l.label, href, type: l.type || (l.href.startsWith("#") ? "section" : "page") };
+  });
 
   useEffect(() => {
     setMounted(true);

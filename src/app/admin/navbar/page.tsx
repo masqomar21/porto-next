@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { DEFAULT_NAV_LINKS, type NavLink } from "@/lib/nav";
 
 type Navdata = {
   title: string;
@@ -31,6 +32,7 @@ export default function NavbarAdminPage() {
   });
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
   const [draggedSection, setDraggedSection] = useState<string | null>(null);
+  const [navLinks, setNavLinks] = useState<NavLink[]>(DEFAULT_NAV_LINKS);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{
     type: "success" | "error";
@@ -58,6 +60,11 @@ export default function NavbarAdminPage() {
                 "blog",
                 "contact",
               ],
+        );
+        setNavLinks(
+          Array.isArray(d.navLinks) && d.navLinks.length
+            ? d.navLinks
+            : DEFAULT_NAV_LINKS,
         );
       });
   }, []);
@@ -87,6 +94,22 @@ export default function NavbarAdminPage() {
     setDraggedSection(null);
   };
 
+  const handleNavDrag = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0) return;
+    setNavLinks((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
+
+  const updateNavLink = (index: number, patch: Partial<NavLink>) => {
+    setNavLinks((prev) =>
+      prev.map((link, i) => (i === index ? { ...link, ...patch } : link)),
+    );
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -99,6 +122,7 @@ export default function NavbarAdminPage() {
           imageUrl: data.imageUrl,
           darkImageUrl: data.darkImageUrl,
           sectionOrder,
+          navLinks,
         }),
       });
       if (!res.ok) throw new Error("Save failed");
@@ -209,6 +233,83 @@ export default function NavbarAdminPage() {
                 </span>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Editable public menu */}
+        <div className="border-t border-border/40 pt-4 space-y-3">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+            Navbar Menu Links (Drag to Reorder)
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Atur label, tujuan, dan urutan menu yang tampil di navbar publik.
+            Gunakan `#about` untuk anchor section atau `/blog` untuk halaman.
+          </p>
+
+          <div className="space-y-2 mt-2">
+            {navLinks.map((link, index) => (
+              <div
+                key={`${link.href}-${index}`}
+                draggable
+                onDragStart={() => setDraggedSection(`nav-${index}`)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (draggedSection?.startsWith("nav-")) {
+                    handleNavDrag(Number(draggedSection.slice(4)), index);
+                  }
+                }}
+                onDragEnd={handleDragEnd}
+                className="grid grid-cols-[auto_1fr_1fr_auto_auto] items-center gap-2 p-2 rounded-lg border border-border bg-muted/30 cursor-grab active:cursor-grabbing"
+              >
+                <GripVertical className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+                <Input
+                  value={link.label}
+                  onChange={(e) => updateNavLink(index, { label: e.target.value })}
+                  placeholder="Label"
+                  aria-label="Menu label"
+                  className="bg-background/60 border-border focus-visible:ring-violet-500"
+                />
+                <Input
+                  value={link.href}
+                  onChange={(e) => updateNavLink(index, { href: e.target.value })}
+                  placeholder="#about atau /blog"
+                  aria-label="Menu URL"
+                  className="bg-background/60 border-border focus-visible:ring-violet-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateNavLink(index, { visible: link.visible === false })}
+                  className="text-[10px] font-mono px-2 py-1 rounded border border-border text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label={`Toggle ${link.label} visibility`}
+                >
+                  {link.visible === false ? "Sembunyi" : "Tampil"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setNavLinks((prev) => prev.filter((_, i) => i !== index))
+                  }
+                  className="text-[10px] font-mono px-2 py-1 rounded border border-border text-muted-foreground hover:text-destructive cursor-pointer"
+                  aria-label={`Remove ${link.label}`}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setNavLinks((prev) => [
+                  ...prev,
+                  { label: "Menu Baru", href: "/", type: "page", visible: true },
+                ])
+              }
+              className="border-border text-xs font-mono font-bold hover:bg-muted cursor-pointer mt-2"
+            >
+              + TAMBAH MENU
+            </Button>
           </div>
         </div>
 
