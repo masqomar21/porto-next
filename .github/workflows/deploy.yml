@@ -50,13 +50,36 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Diagnosis koneksi SSH
+        run: |
+          echo "Runner IP: $(curl -s --max-time 5 https://api.ipify.org || echo 'unknown')"
+          echo "VPS_HOST length: ${{ secrets.VPS_HOST != '' && 'ok' || 'MISSING' }}"
+          echo "VPS_PORT length: ${{ secrets.VPS_PORT != '' && 'ok' || 'MISSING (will use 22)' }}"
+          echo "VPS_USERNAME length: ${{ secrets.VPS_USERNAME != '' && 'ok' || 'MISSING' }}"
+          echo "VPS_SSH_KEY length: ${{ secrets.VPS_SSH_KEY != '' && 'ok' || 'MISSING' }}"
+
+          HOST="${{ secrets.VPS_HOST }}"
+          PORT="${{ secrets.VPS_PORT || '22' }}"
+          if [ -z "$HOST" ]; then
+            echo "::error::VPS_HOST secret is empty"
+            exit 1
+          fi
+          echo "Testing TCP to $HOST:$PORT ..."
+          nc -vz -w 15 "$HOST" "$PORT" || {
+            echo "::error::TCP $HOST:$PORT unreachable from GitHub Actions — check VPS firewall/security group or host/port secrets"
+            exit 1
+          }
+
       - name: Execute Remote Deployment Commands
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          protocol: tcp
+          timeout: 60s
+          command_timeout: 10m
           script_stop: true
           script: |
             TARGET_USER="${{ secrets.DEPLOY_USER || secrets.VPS_USERNAME }}"
