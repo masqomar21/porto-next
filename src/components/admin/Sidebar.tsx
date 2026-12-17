@@ -21,6 +21,7 @@ import {
   LogOut,
   X,
   ListFilter,
+  HelpCircle,
 } from "lucide-react";
 
 const navItems = [
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/admin/hero", label: "Hero Section", icon: Sparkles },
   { href: "/admin/navbar", label: "Navbar", icon: ListFilter },
   { href: "/admin/about", label: "About", icon: User },
+  { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
   { href: "/admin/experience", label: "Experience", icon: Clock },
   { href: "/admin/skills", label: "Skills", icon: Zap },
   { href: "/admin/projects", label: "Projects", icon: Briefcase },

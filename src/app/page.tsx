@@ -8,6 +8,7 @@ import Contact from "@/models/Contact";
 import Experience from "@/models/Experience";
 import MediaAsset from "@/models/MediaAsset";
 import NavbarModel from "@/models/Navbar";
+import Faq from "@/models/Faq";
 import HeroSection from "@/components/sections/Hero";
 import AboutSection from "@/components/sections/About";
 import ExperienceSection from "@/components/sections/Experience";
@@ -16,7 +17,8 @@ import ProjectsSection from "@/components/sections/Projects";
 import BlogSection from "@/components/sections/Blog";
 import MediaSection from "@/components/sections/Media";
 import ContactSection from "@/components/sections/Contact";
-import FaqSection, { type FaqItem } from "@/components/sections/Faq";
+import FaqSection from "@/components/sections/Faq";
+import { DEFAULT_FAQ, type FaqContent } from "@/lib/faq";
 import JsonLd from "@/components/seo/JsonLd";
 import { buildBreadcrumbGraph } from "@/lib/jsonld";
 import {
@@ -82,31 +84,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const FAQ_ITEMS: FaqItem[] = [
-  {
-    question: "What services does Muhammad Qomarudin offer?",
-    answer:
-      "End-to-end product engineering: REST and real-time APIs with Node.js, Express, Go and Gin, relational data modelling on PostgreSQL and MySQL, and typed front ends built with Next.js, React and TypeScript. Projects usually start with a short discovery call, followed by a written scope, a delivery plan and weekly progress updates.",
-  },
-  {
-    question: "Which technologies are used most often?",
-    answer:
-      "TypeScript, Next.js, React and Tailwind CSS on the front end; Node.js, Express, Golang, Laravel and Prisma on the back end; PostgreSQL, MySQL and MongoDB for storage; plus Docker, GitHub Actions and Cloudflare for deployment and delivery. The stack is always chosen to fit the product rather than the other way around.",
-  },
-  {
-    question: "Is freelance or contract work available?",
-    answer:
-      "Yes. Muhammad is open to freelance engagements, long-term contracts and full-time engineering roles. Short focused builds such as an API integration, a performance pass or a dashboard typically take two to four weeks, while larger platforms are scoped in milestones.",
-  },
-  {
-    question: "How does a project usually start?",
-    answer:
-      "Send a short message through the contact form with the goal, the deadline and any existing systems. You will receive a reply within one business day covering feasibility, an estimated timeline and the next concrete step, usually a 30 minute call to confirm scope before any code is written.",
-  },
-];
-
 export default async function HomePage() {
-  const [hero, about, skills, projects, posts, mediaAssets, contact, experiences, navbar] =
+  const [hero, about, skills, projects, posts, mediaAssets, contact, experiences, navbar, faq] =
     await safeDb(
       async () =>
         plain(
@@ -128,10 +107,21 @@ export default async function HomePage() {
             Contact.findOne({}).lean(),
             Experience.find({}).sort({ order: 1 }).limit(3).lean(),
             NavbarModel.findOne({}).lean(),
+            Faq.findOne({}).lean(),
           ])
         ),
-      [{}, {}, [], [], [], [], {}, [], {}] as any
+      [{}, {}, [], [], [], [], {}, [], {}, null] as any
     );
+
+  const faqData: FaqContent = {
+    eyebrow: (faq as any)?.eyebrow || DEFAULT_FAQ.eyebrow,
+    heading: (faq as any)?.heading || DEFAULT_FAQ.heading,
+    description: (faq as any)?.description || DEFAULT_FAQ.description,
+    items:
+      Array.isArray((faq as any)?.items) && (faq as any).items.length
+        ? (faq as any).items
+        : DEFAULT_FAQ.items,
+  };
 
   /* ---------------------------------------------------------------------
    * Slim the payloads sent to client components. Only the fields each
@@ -232,7 +222,7 @@ export default async function HomePage() {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "@id": `${SITE_URL}/#faq`,
-    mainEntity: FAQ_ITEMS.map((item) => ({
+    mainEntity: faqData.items.map((item) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: { "@type": "Answer", text: item.answer },
@@ -285,7 +275,7 @@ export default async function HomePage() {
             return null;
         }
       })}
-      <FaqSection items={FAQ_ITEMS} />
+      <FaqSection data={faqData} />
     </div>
   );
 }
