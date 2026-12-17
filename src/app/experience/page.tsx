@@ -1,37 +1,48 @@
-import connectDB from "@/lib/mongodb";
+import { plain, safeDb } from "@/lib/mongodb";
 import Experience from "@/models/Experience";
 import type { Metadata } from "next";
 import ExperienceClientPage from "./ExperienceClient";
+import JsonLd from "@/components/seo/JsonLd";
+import { buildBreadcrumbGraph } from "@/lib/jsonld";
+import { SITE_NAME, SITE_URL, absoluteUrl, normalizeDescription } from "@/lib/seo";
 
-const ogImageUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/api/og?title=Experience%20Timeline&description=A%20comprehensive%20timeline%20of%20my%20work%20experience,%20software%20engineering%20roles,%20and%20contributions.`;
+const description = normalizeDescription(
+  "Work experience timeline of Muhammad Qomarudin: back-end and full-stack engineering roles building REST APIs, real-time services and internal platforms with Go, Node.js, Laravel and PostgreSQL."
+);
+
+const ogImageUrl = absoluteUrl(
+  `/api/og?title=${encodeURIComponent("Experience Timeline")}&description=${encodeURIComponent(description)}`
+);
 
 export const metadata: Metadata = {
-  title: "Experience Timeline",
-  description:
-    "A comprehensive timeline of my work experience, software engineering roles, and contributions.",
+  title: "Experience — Back-End & Full-Stack Engineering Timeline",
+  description,
   alternates: { canonical: "/experience" },
   openGraph: {
-    title: "Experience Timeline",
-    description:
-      "A comprehensive timeline of my work experience, software engineering roles, and contributions.",
+    title: `Experience Timeline | ${SITE_NAME}`,
+    description,
     type: "website",
+    siteName: SITE_NAME,
+    url: absoluteUrl("/experience"),
     images: [
       {
         url: ogImageUrl,
         width: 1200,
         height: 630,
-        alt: "Muhammad Qomarudin Experience Timeline",
+        alt: `${SITE_NAME} Experience Timeline`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
+    title: `Experience Timeline | ${SITE_NAME}`,
+    description,
     images: [
       {
         url: ogImageUrl,
         width: 1200,
         height: 630,
-        alt: "Muhammad Qomarudin Experience Timeline",
+        alt: `${SITE_NAME} Experience Timeline`,
       },
     ],
   },
@@ -40,10 +51,35 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PublicExperiencePage() {
-  await connectDB();
+  const experiences = await safeDb(
+    async () => plain(await Experience.find({}).sort({ order: 1 }).lean()), []
+  );
+  const serialized = experiences.map((e: any) => ({
+    _id: String(e._id),
+    role: e.role,
+    company: e.company,
+    companyUrl: e.companyUrl || "",
+    duration: e.duration,
+    description: e.description || "",
+    tags: e.tags || [],
+    links: e.links || [],
+    order: e.order ?? 0,
+  }));
 
-  const experiences = await Experience.find({}).sort({ order: 1 }).lean();
-  const serialized = JSON.parse(JSON.stringify(experiences));
+  const breadcrumbs = [
+    { name: "Home", href: "/" },
+    { name: "Experience", href: "/experience" },
+  ];
 
-  return <ExperienceClientPage experiences={serialized} />;
+  return (
+    <>
+      <JsonLd
+        data={buildBreadcrumbGraph([
+          { name: "Home", url: SITE_URL },
+          { name: "Experience", url: absoluteUrl("/experience") },
+        ])}
+      />
+      <ExperienceClientPage experiences={serialized} breadcrumbs={breadcrumbs} />
+    </>
+  );
 }

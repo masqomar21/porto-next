@@ -8,6 +8,12 @@ export interface ISocialLink {
 
 export interface IContact extends Document {
   email: string;
+  phone?: string;
+  address?: string;
+  addressLocality?: string;
+  addressRegion?: string;
+  postalCode?: string;
+  addressCountry?: string;
   socialLinks: ISocialLink[];
   updatedAt: Date;
 }
@@ -21,6 +27,13 @@ const SocialLinkSchema = new Schema<ISocialLink>({
 const ContactSchema = new Schema<IContact>(
   {
     email: { type: String, default: '' },
+    // Public contact details — used by footer, Contact section and JSON-LD.
+    phone: { type: String, default: '' },
+    address: { type: String, default: '' },
+    addressLocality: { type: String, default: '' },
+    addressRegion: { type: String, default: '' },
+    postalCode: { type: String, default: '' },
+    addressCountry: { type: String, default: 'ID' },
     socialLinks: { type: [SocialLinkSchema], default: [] },
   },
   { timestamps: true }

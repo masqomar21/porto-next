@@ -35,40 +35,50 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
     <div className="space-y-8 w-full">
       {/* Search Bar */}
       <div className="relative max-w-sm">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <label htmlFor="media-search" className="sr-only">
+          Search media assets
+        </label>
+        <Search
+          className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <input
+          id="media-search"
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search media assets..."
-          className="w-full pl-10 pr-4 py-2 bg-card border border-border/70 rounded-full font-sans text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-foreground"
+          className="w-full pl-10 pr-4 py-2 bg-card border border-border/70 rounded-full font-sans text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-foreground"
         />
       </div>
 
       {/* Bento Grid Gallery */}
       {filteredAssets.length === 0 ? (
         <div className="p-16 text-center bg-card border border-border/60 rounded-3xl">
-          <ImageIcon className="w-8 h-8 mx-auto text-muted-foreground/40 mb-3" />
+          <ImageIcon className="w-8 h-8 mx-auto text-muted-foreground/70 mb-3" />
           <p className="font-mono text-xs text-muted-foreground">No media assets found</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredAssets.map((asset) => (
-            <div
+            <figure
               key={asset.id}
-              onClick={() => setActiveMedia(asset)}
-              className="group relative aspect-square w-full rounded-2xl overflow-hidden border border-border/70 hover:border-foreground/30 bg-muted/40 cursor-pointer shadow-2xs hover:shadow-xs transition-all duration-300"
+              className="group relative aspect-square w-full rounded-2xl overflow-hidden border border-border/70 hover:border-foreground/30 bg-muted/40 shadow-2xs hover:shadow-xs transition-all duration-300"
             >
               {/* Image as Background */}
               {asset.url.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) || asset.mimeType.startsWith('image/') ? (
                 <img
                   src={asset.url}
-                  alt={asset.filename}
+                  alt={`Media asset: ${asset.filename}`}
+                  width={320}
+                  height={320}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               ) : (
                 <div className="w-full h-full bg-muted flex items-center justify-center">
-                  <ImageIcon className="w-8 h-8 text-muted-foreground/50" />
+                  <ImageIcon className="w-8 h-8 text-muted-foreground/70" aria-hidden="true" />
                 </div>
               )}
 
@@ -76,18 +86,23 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-between">
                 <div className="flex items-center justify-end">
                   <button
+                    type="button"
                     onClick={(e) => handleCopy(e, asset.id, asset.url)}
                     className="p-1.5 bg-black/40 hover:bg-black/70 text-white backdrop-blur-md rounded-full transition-colors cursor-pointer border border-white/10"
-                    title="Copy URL"
+                    aria-label={`Copy URL of ${asset.filename}`}
                   >
-                    {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === asset.id ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
-                <span className="text-[10px] font-mono text-white truncate drop-shadow-sm">
+                <figcaption className="text-[10px] font-mono text-white truncate drop-shadow-sm">
                   {asset.filename}
-                </span>
+                </figcaption>
               </div>
-            </div>
+            </figure>
           ))}
         </div>
       )}
@@ -95,6 +110,9 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
       {/* Lightbox Modal */}
       {activeMedia && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview of ${activeMedia.filename}`}
           className="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setActiveMedia(null)}
         >
@@ -107,17 +125,19 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
                 {activeMedia.filename}
               </h3>
               <button
+                type="button"
                 onClick={() => setActiveMedia(null)}
+                aria-label="Close media preview"
                 className="p-1 rounded-full hover:bg-muted text-foreground transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="max-h-[60vh] overflow-hidden rounded-2xl bg-muted/40 flex items-center justify-center p-2 border border-border/60">
               <img
                 src={activeMedia.url}
-                alt={activeMedia.filename}
+                alt={`Expanded view of ${activeMedia.filename}`}
                 className="max-h-[55vh] w-auto object-contain rounded-xl"
               />
             </div>
@@ -126,6 +146,7 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
               <span className="font-mono text-[11px] text-muted-foreground truncate max-w-xs">{activeMedia.url}</span>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={(e) => handleCopy(e, activeMedia.id, activeMedia.url)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-border rounded-full font-mono text-xs text-foreground hover:bg-secondary transition-colors cursor-pointer"
                 >
@@ -135,10 +156,10 @@ export default function MediaGalleryClient({ initialAssets }: { initialAssets: A
                 <a
                   href={activeMedia.url}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-foreground text-background rounded-full font-mono text-xs font-medium hover:opacity-90 transition-opacity"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   Open Direct
                 </a>
               </div>

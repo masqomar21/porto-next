@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Briefcase, ArrowUpRight, Search } from 'lucide-react';
+import Breadcrumbs, { type Crumb } from '@/components/seo/Breadcrumbs';
 
 type ExperienceLink = { label: string; url: string };
 
@@ -19,7 +19,13 @@ type Experience = {
   order: number;
 };
 
-export default function ExperienceClientPage({ experiences }: { experiences: Experience[] }) {
+export default function ExperienceClientPage({
+  experiences,
+  breadcrumbs = [],
+}: {
+  experiences: Experience[];
+  breadcrumbs?: Crumb[];
+}) {
   const [search, setSearch] = useState('');
   const [activeTag, setActiveTag] = useState('');
 
@@ -45,13 +51,15 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
       <div className="max-w-5xl mx-auto flex flex-col gap-12">
         {/* Page Header */}
         <div className="flex flex-col gap-3 pb-8 border-b border-border/60">
+          <Breadcrumbs items={breadcrumbs} />
           <span className="text-xs font-mono font-semibold text-primary uppercase tracking-widest flex items-center gap-1.5">
-            <Briefcase className="w-3.5 h-3.5" />
+            <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
             Career History
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
-            Work Experience & Roles
+            Work Experience &amp; Roles
           </h1>
+          <h2 className="sr-only">Career History</h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
             Chronological overview of software engineering positions, key achievements, and technology stacks.
           </p>
@@ -60,19 +68,26 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
         {/* Filters and Search Bar */}
         <div className="flex flex-col gap-4">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="experience-search" className="sr-only">
+              Search work experience
+            </label>
+            <Search
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search roles, companies, or tech..."
               id="experience-search"
-              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
+              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
             />
           </div>
 
           {allTags.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-2 pt-1 scrollbar-none max-w-full">
               <button
+                type="button"
                 onClick={() => setActiveTag('')}
                 className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all shrink-0 cursor-pointer ${
                   activeTag === ''
@@ -86,6 +101,7 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                 const count = experiences.filter(e => e.tags.includes(t)).length;
                 return (
                   <button
+                    type="button"
                     key={t}
                     onClick={() => setActiveTag(t === activeTag ? '' : t)}
                     className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
@@ -95,7 +111,7 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                     }`}
                   >
                     <span>{t}</span>
-                    <span className="text-[10px] opacity-60">({count})</span>
+                    <span className="text-[10px]">({count})</span>
                   </button>
                 );
               })}
@@ -109,12 +125,9 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
           </div>
         ) : (
           <div className="flex flex-col gap-5">
-            {filtered.map((item, idx) => (
-              <motion.div
+            {filtered.map((item) => (
+              <article
                 key={item._id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: idx * 0.04 }}
                 className="p-6 sm:p-8 rounded-3xl bg-card border border-border/80 hover:border-foreground/20 hover:shadow-xs transition-all duration-300 flex flex-col md:flex-row md:items-start justify-between gap-6"
               >
                 {/* Left Column: Role + Company */}
@@ -129,11 +142,11 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                     <a
                       href={item.companyUrl}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="nofollow noopener noreferrer"
                       className="text-xs font-mono text-primary hover:underline inline-flex items-center gap-1 w-fit"
                     >
                       <span>{item.company}</span>
-                      <ArrowUpRight className="w-3 h-3" />
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                     </a>
                   ) : (
                     <span className="text-xs font-mono text-muted-foreground">{item.company}</span>
@@ -153,11 +166,11 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                           key={lIdx}
                           href={link.url}
                           target="_blank"
-                          rel="noopener noreferrer"
+                          rel="nofollow noopener noreferrer"
                           className="inline-flex items-center gap-1 font-mono text-xs text-foreground/80 hover:underline"
                         >
                           <span>{link.label}</span>
-                          <ArrowUpRight className="w-3 h-3" />
+                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                         </a>
                       ))}
                     </div>
@@ -166,7 +179,8 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                   {item.tags && item.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {item.tags.map((tag) => (
-                        <span
+                        <button
+                          type="button"
                           key={tag}
                           onClick={() => setActiveTag(tag === activeTag ? '' : tag)}
                           className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
@@ -176,12 +190,12 @@ export default function ExperienceClientPage({ experiences }: { experiences: Exp
                           }`}
                         >
                           {tag}
-                        </span>
+                        </button>
                       ))}
                     </div>
                   )}
                 </div>
-              </motion.div>
+              </article>
             ))}
           </div>
         )}

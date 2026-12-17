@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { ArrowUpRight, BookOpen, Search } from 'lucide-react';
+import Breadcrumbs, { type Crumb } from '@/components/seo/Breadcrumbs';
 
 type Post = {
   _id: string;
@@ -13,10 +14,16 @@ type Post = {
   coverUrl: string;
   tags: string[];
   views: number;
-  publishedAt: string;
+  publishedAt: string | null;
 };
 
-export default function BlogClientPage({ posts }: { posts: Post[] }) {
+export default function BlogClientPage({
+  posts,
+  breadcrumbs = [],
+}: {
+  posts: Post[];
+  breadcrumbs?: Crumb[];
+}) {
   const [search, setSearch] = useState('');
   const [activeTag, setActiveTag] = useState('');
 
@@ -33,13 +40,15 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
       <div className="max-w-5xl mx-auto flex flex-col gap-12">
         {/* Page Header */}
         <div className="flex flex-col gap-3 pb-8 border-b border-border/60">
+          <Breadcrumbs items={breadcrumbs} />
           <span className="text-xs font-mono font-semibold text-primary uppercase tracking-widest flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" />
-            Writings & Insights
+            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+            Writings &amp; Insights
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
-            Articles, Guides & Notes
+            Articles, Guides &amp; Notes
           </h1>
+          <h2 className="sr-only">Writings &amp; Insights</h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
             Exploring modern web engineering, architecture decisions, interface design, and development workflows.
           </p>
@@ -48,13 +57,19 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
         {/* Filters and Search */}
         <div className="flex flex-col gap-4">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="blog-search" className="sr-only">
+              Search blog articles
+            </label>
+            <Search
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search articles by title, keyword, or topic..."
               id="blog-search"
-              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
+              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
             />
           </div>
 
@@ -83,7 +98,7 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
                     }`}
                   >
                     <span>{t}</span>
-                    <span className="text-[10px] opacity-60">({count})</span>
+                    <span className="text-[10px]">({count})</span>
                   </button>
                 );
               })}
@@ -98,26 +113,36 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((post) => {
-              const dateStr = new Date(post.publishedAt).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              });
+              const dateStr = post.publishedAt
+                ? new Date(post.publishedAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : '';
 
               return (
-                <div
+                <article
                   key={post._id}
                   className="group rounded-3xl bg-card border border-border/80 hover:border-foreground/20 overflow-hidden flex flex-col justify-between hover:shadow-md transition-all duration-300"
                 >
                   {/* Thumbnail */}
                   <div className="relative aspect-[16/10] w-full bg-muted/40 overflow-hidden border-b border-border/60">
                     {post.coverUrl ? (
-                      <div
-                        className="w-full h-full bg-cover bg-center group-hover:scale-104 transition-transform duration-500"
-                        style={{ backgroundImage: `url(${post.coverUrl})` }}
+                      <img
+                        src={post.coverUrl}
+                        alt={`Cover image for ${post.title}`}
+                        width={480}
+                        height={300}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-mono text-2xl text-muted-foreground/40">
+                      <div
+                        aria-hidden="true"
+                        className="w-full h-full flex items-center justify-center font-mono text-2xl text-muted-foreground/70"
+                      >
                         📄
                       </div>
                     )}
@@ -127,7 +152,11 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
                   <div className="p-6 flex flex-col justify-between flex-grow gap-4">
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                        <span>{dateStr}</span>
+                        {dateStr ? (
+                          <time dateTime={post.publishedAt || undefined}>{dateStr}</time>
+                        ) : (
+                          <span />
+                        )}
                         {post.tags[0] && (
                           <span className="px-2 py-0.5 rounded-md bg-secondary/80 text-foreground/80 font-medium">
                             {post.tags[0]}
@@ -135,11 +164,9 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
                         )}
                       </div>
 
-                      <Link href={`/blog/${post.slug}`}>
-                        <h2 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
-                          {post.title}
-                        </h2>
-                      </Link>
+                      <h2 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                        <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+                      </h2>
 
                       <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
                         {post.excerpt}
@@ -151,10 +178,10 @@ export default function BlogClientPage({ posts }: { posts: Post[] }) {
                       className="pt-3 border-t border-border/50 text-xs font-mono text-muted-foreground group-hover:text-foreground font-medium flex items-center justify-between transition-colors mt-auto"
                     >
                       <span>Read article</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

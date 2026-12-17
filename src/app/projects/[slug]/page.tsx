@@ -1,8 +1,17 @@
 import { notFound } from "next/navigation";
-import connectDB from "@/lib/mongodb";
+import { plain, safeDb } from "@/lib/mongodb";
 import Project from "@/models/Project";
 import Link from "next/link";
 import type { Metadata } from "next";
+import Breadcrumbs from "@/components/seo/Breadcrumbs";
+import JsonLd from "@/components/seo/JsonLd";
+import { buildBreadcrumbGraph } from "@/lib/jsonld";
+import {
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  normalizeDescription,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -10,18 +19,21 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  await connectDB();
-  const project = (await Project.findOne({ slug }).lean()) as any;
+  const project = (await safeDb(
+    async () => plain(await Project.findOne({ slug }).lean()),
+    null
+  )) as any;
   if (!project) return { title: "Project Not Found" };
-  const description =
-    project.excerpt || `${project.title} — a software engineering project.`;
+
+  const description = normalizeDescription(
+    project.excerpt,
+    `${project.title} — a software engineering project by ${SITE_NAME}.`
+  );
   const ogImageUrl = `/api/og?title=${encodeURIComponent(
-    project.title,
-  )}&description=${encodeURIComponent(description)}&type=Project&image=${project.coverUrl || ""}`;
+    project.title
+  )}&description=${encodeURIComponent(description)}&type=Project&image=${encodeURIComponent(project.coverUrl || "")}`;
 
   return {
     title: project.title,
@@ -31,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: project.title,
       description,
       type: "article",
-      url: `${baseUrl}/projects/${slug}`,
+      url: absoluteUrl(`/projects/${slug}`),
+      siteName: SITE_NAME,
       images: [
         {
           url: ogImageUrl,
@@ -52,54 +65,72 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectDetailPage({ params }: Props) {
   const { slug } = await params;
-  await connectDB();
-
-  const project = await Project.findOne({ slug }).lean();
+  const project = await safeDb(
+    async () => plain(await Project.findOne({ slug }).lean()),
+    null
+  );
 
   if (!project) {
     notFound();
   }
 
-  const serializedProject = JSON.parse(JSON.stringify(project));
+  const serializedProject = project || {};
   const year = serializedProject.publishedAt
     ? new Date(serializedProject.publishedAt).getFullYear()
     : new Date().getFullYear();
+
+  const projectUrl = absoluteUrl(`/projects/${serializedProject.slug}`);
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: serializedProject.title,
-    description: serializedProject.excerpt || "",
+    description: normalizeDescription(
+      serializedProject.excerpt,
+      serializedProject.title
+    ),
     ...(serializedProject.coverUrl && { image: serializedProject.coverUrl }),
-    url: `${baseUrl}/projects/${serializedProject.slug}`,
+    url: projectUrl,
     ...(serializedProject.tags?.length && {
       keywords: serializedProject.tags.join(", "),
     }),
-    ...(serializedProject.liveUrl && { url: serializedProject.liveUrl }),
+    ...(serializedProject.liveUrl && { sameAs: serializedProject.liveUrl }),
     ...(serializedProject.githubUrl && {
       codeRepository: serializedProject.githubUrl,
     }),
+    author: { "@id": `${SITE_URL}/#person`, "@type": "Person", name: SITE_NAME },
+    ...(serializedProject.publishedAt && {
+      datePublished: serializedProject.publishedAt,
+    }),
+    ...(serializedProject.updatedAt && {
+      dateModified: serializedProject.updatedAt,
+    }),
   };
+
+  const breadcrumbs = [
+    { name: "Home", href: "/" },
+    { name: "Projects", href: "/projects" },
+    { name: serializedProject.title, href: `/projects/${serializedProject.slug}` },
+  ];
 
   return (
     <div className="bg-background min-h-screen py-28 md:py-36 px-6">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      <JsonLd data={jsonLd} />
+      <JsonLd
+        data={buildBreadcrumbGraph([
+          { name: "Home", url: SITE_URL },
+          { name: "Projects", url: absoluteUrl("/projects") },
+          { name: serializedProject.title, url: projectUrl },
+        ])}
       />
-      <div className="max-w-4xl mx-auto flex flex-col gap-10">
-        <Link
-          href="/projects"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors w-fit"
-        >
-          <span>← Back to Projects</span>
-        </Link>
+      <article className="max-w-4xl mx-auto flex flex-col gap-10">
+        <Breadcrumbs items={breadcrumbs} />
 
         <header className="flex flex-col gap-4 pb-8 border-b border-border/60">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span>{year}</span>
-            <span>•</span>
-            <span className="text-primary font-medium">FEATURED PROJECT</span>
+            <span aria-hidden="true">•</span>
+            <span className="text-primary font-medium">CASE STUDY</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
@@ -129,21 +160,21 @@ export default async function ProjectDetailPage({ params }: Props) {
               <a
                 href={serializedProject.liveUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="nofollow noopener noreferrer"
                 className="px-5 py-2.5 bg-foreground text-background hover:opacity-90 rounded-full font-mono text-xs font-medium transition-opacity inline-flex items-center gap-1.5"
               >
-                <span>Live Preview</span>
-                <span>↗</span>
+                <span>Open live demo</span>
+                <span aria-hidden="true">↗</span>
               </a>
             )}
             {serializedProject.githubUrl && (
               <a
                 href={serializedProject.githubUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="nofollow noopener noreferrer"
                 className="px-5 py-2.5 bg-card border border-border text-foreground hover:bg-secondary rounded-full font-mono text-xs font-medium transition-colors"
               >
-                Source Code
+                View source code
               </a>
             )}
           </div>
@@ -152,19 +183,34 @@ export default async function ProjectDetailPage({ params }: Props) {
         {/* Cover Image Container */}
         {serializedProject.coverUrl && (
           <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden border border-border/70 bg-muted/40 shadow-xs">
-            <div
-              className="w-full h-full bg-cover bg-center"
-              style={{ backgroundImage: `url(${serializedProject.coverUrl})` }}
+            <img
+              src={serializedProject.coverUrl}
+              alt={`${serializedProject.title} project preview`}
+              width={1200}
+              height={675}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="w-full h-full object-cover"
             />
           </div>
         )}
 
         {/* Article Body */}
-        <article
+        <div
           className="prose dark:prose-invert max-w-none font-sans text-sm sm:text-base leading-relaxed text-foreground/85 pt-4"
-          dangerouslySetInnerHTML={{ __html: serializedProject.content }}
+          dangerouslySetInnerHTML={{ __html: serializedProject.content.replaceAll("<pre>", '<pre tabindex="0">') }}
         />
-      </div>
+
+        <footer className="pt-8 border-t border-border/60">
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors w-fit"
+          >
+            <span>← Back to all projects</span>
+          </Link>
+        </footer>
+      </article>
     </div>
   );
 }

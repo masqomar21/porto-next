@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Briefcase, ArrowUpRight } from 'lucide-react';
 
@@ -13,14 +12,18 @@ export type ExperienceItem = {
   description: string;
   tags: string[];
   links?: { label: string; url: string }[];
-  order: number;
+  order?: number;
 };
 
 export default function ExperienceSection({ data }: { data: ExperienceItem[] }) {
   if (!data || data.length === 0) return null;
 
   return (
-    <section id="experience" className="py-20 md:py-28 px-6 max-w-5xl mx-auto border-t border-border/40">
+    <section
+      id="experience"
+      aria-labelledby="experience-heading"
+      className="py-20 md:py-28 px-6 max-w-5xl mx-auto border-t border-border/40"
+    >
       <div className="flex flex-col gap-10">
 
         {/* Section Header */}
@@ -30,28 +33,27 @@ export default function ExperienceSection({ data }: { data: ExperienceItem[] }) 
               <Briefcase className="w-3.5 h-3.5" />
               Career Journey
             </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
-              Work Experience & Roles
+            <h2
+              id="experience-heading"
+              className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight"
+            >
+              Work Experience &amp; Roles
             </h2>
           </div>
           <Link
             href="/experience"
             className="inline-flex items-center gap-1 text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-colors self-start sm:self-auto"
           >
-            <span>Full timeline</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>View full career timeline</span>
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
 
         {/* Bento Timeline Stack */}
         <div className="flex flex-col gap-4">
-          {data.map((item, idx) => (
-            <motion.div
+          {data.map((item) => (
+            <article
               key={item._id}
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.06, duration: 0.4 }}
               className="p-6 sm:p-7 rounded-3xl bg-card border border-border/80 hover:border-foreground/20 hover:shadow-xs transition-all duration-300 flex flex-col md:flex-row md:items-start justify-between gap-6"
             >
               {/* Left Column: Role + Company */}
@@ -66,11 +68,11 @@ export default function ExperienceSection({ data }: { data: ExperienceItem[] }) 
                   <a
                     href={item.companyUrl}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     className="text-xs font-mono text-primary hover:underline inline-flex items-center gap-1 w-fit"
                   >
                     <span>{item.company}</span>
-                    <ArrowUpRight className="w-3 h-3" />
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                   </a>
                 ) : (
                   <span className="text-xs font-mono text-muted-foreground">{item.company}</span>
@@ -96,7 +98,7 @@ export default function ExperienceSection({ data }: { data: ExperienceItem[] }) 
                   </div>
                 )}
               </div>
-            </motion.div>
+            </article>
           ))}
         </div>
 

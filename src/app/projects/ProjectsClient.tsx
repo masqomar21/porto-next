@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { ArrowUpRight, Code, Search, Sparkles } from 'lucide-react';
+import Breadcrumbs, { type Crumb } from '@/components/seo/Breadcrumbs';
 
 type Project = {
   _id: string;
@@ -14,10 +15,16 @@ type Project = {
   tags: string[];
   liveUrl: string;
   githubUrl: string;
-  publishedAt?: string;
+  publishedAt?: string | null;
 };
 
-export default function ProjectsClientPage({ projects }: { projects: Project[] }) {
+export default function ProjectsClientPage({
+  projects,
+  breadcrumbs = [],
+}: {
+  projects: Project[];
+  breadcrumbs?: Crumb[];
+}) {
   const [search, setSearch] = useState('');
   const [activeTag, setActiveTag] = useState('');
 
@@ -34,13 +41,15 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
       <div className="max-w-5xl mx-auto flex flex-col gap-12">
         {/* Page Header */}
         <div className="flex flex-col gap-3 pb-8 border-b border-border/60">
+          <Breadcrumbs items={breadcrumbs} />
           <span className="text-xs font-mono font-semibold text-primary uppercase tracking-widest flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Portfolio Archive
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
             Featured Projects & Works
           </h1>
+          <h2 className="sr-only">Projects Archive</h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
             A comprehensive showcase of web applications, client projects, experiments, and open-source contributions.
           </p>
@@ -49,13 +58,19 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
         {/* Filters and Search Bar */}
         <div className="flex flex-col gap-4">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="project-search" className="sr-only">
+              Search projects
+            </label>
+            <Search
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search projects by title, stack, or keyword..."
               id="project-search"
-              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
+              className="pl-10 pr-4 py-2 bg-card border-border/70 rounded-xl text-xs font-sans text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring w-full shadow-2xs"
             />
           </div>
 
@@ -84,7 +99,7 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
                     }`}
                   >
                     <span>{t}</span>
-                    <span className="text-[10px] opacity-60">({count})</span>
+                    <span className="text-[10px]">({count})</span>
                   </button>
                 );
               })}
@@ -102,20 +117,25 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
               const year = p.publishedAt ? new Date(p.publishedAt).getFullYear() : new Date().getFullYear();
 
               return (
-                <div
+                <article
                   key={p._id}
                   className="group rounded-3xl bg-card border border-border/80 hover:border-foreground/20 overflow-hidden flex flex-col justify-between hover:shadow-md transition-all duration-300"
                 >
                   {/* Visual Preview */}
                   <div className="relative aspect-[16/10] w-full bg-muted/40 overflow-hidden border-b border-border/60">
                     {p.coverUrl ? (
-                      <div
-                        className="w-full h-full bg-cover bg-center group-hover:scale-104 transition-transform duration-500"
-                        style={{ backgroundImage: `url(${p.coverUrl})` }}
+                      <img
+                        src={p.coverUrl}
+                        alt={`${p.title} project preview`}
+                        width={480}
+                        height={300}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-500"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center font-mono text-xs text-muted-foreground">
-                        No Preview
+                        No preview available
                       </div>
                     )}
                     <div className="absolute top-3.5 right-3.5 px-2.5 py-0.5 rounded-full bg-background/80 backdrop-blur-md border border-border/60 text-[10px] font-mono font-medium text-foreground">
@@ -137,12 +157,18 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
                         ))}
                       </div>
 
-                      <Link href={`/projects/${p.slug}`}>
-                        <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
+                      <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
+                        <Link
+                          href={`/projects/${p.slug}`}
+                          className="flex items-center gap-1.5"
+                        >
                           <span>{p.title}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </h3>
-                      </Link>
+                          <ArrowUpRight
+                            className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </h3>
 
                       <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                         {p.excerpt}
@@ -156,22 +182,22 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
                           <a
                             href={p.liveUrl}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="nofollow noopener noreferrer"
                             className="font-medium text-foreground hover:underline flex items-center gap-1"
                           >
-                            <span>Live</span>
-                            <ArrowUpRight className="w-3 h-3" />
+                            <span>Live demo</span>
+                            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                           </a>
                         )}
                         {p.githubUrl && (
                           <a
                             href={p.githubUrl}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="nofollow noopener noreferrer"
                             className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
                           >
-                            <Code className="w-3 h-3" />
-                            <span>Code</span>
+                            <Code className="w-3 h-3" aria-hidden="true" />
+                            <span>Source code</span>
                           </a>
                         )}
                       </div>
@@ -180,11 +206,11 @@ export default function ProjectsClientPage({ projects }: { projects: Project[] }
                         href={`/projects/${p.slug}`}
                         className="text-muted-foreground hover:text-foreground font-medium transition-colors"
                       >
-                        Details →
+                        Case study
                       </Link>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

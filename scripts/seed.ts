@@ -112,9 +112,9 @@ async function seed() {
   // Seed admin user
   const email = "admin@app.dev";
   const password = "password123";
+  const passwordHash = await bcrypt.hash(password, 12);
   const existing = await User.findOne({ email });
   if (!existing) {
-    const passwordHash = await bcrypt.hash(password, 12);
     await User.create({ email, name: "Muhammad Qomarudin", passwordHash });
     console.log(`✅ Admin user created: ${email} / ${password}`);
   } else {
@@ -176,6 +176,12 @@ async function seed() {
   await Contact.deleteMany({});
   await Contact.create({
     email: "masqomar21@gmail.com",
+    phone: "",
+    address: "",
+    addressLocality: "",
+    addressRegion: "",
+    postalCode: "",
+    addressCountry: "ID",
     socialLinks: [
       {
         platform: "GitHub",
@@ -184,7 +190,7 @@ async function seed() {
       },
       {
         platform: "LinkedIn",
-        url: "https://linkedin.com/in/masqomar21/",
+        url: "https://www.linkedin.com/in/masqomar21",
         icon: "linkedin",
       },
       {
