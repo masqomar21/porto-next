@@ -89,6 +89,8 @@ async function seed() {
         "skills",
         "projects",
         "blog",
+        "media",
+        "faq",
         "contact",
       ],
     },
@@ -134,6 +136,8 @@ async function seed() {
       "skills",
       "projects",
       "blog",
+      "media",
+      "faq",
       "contact",
     ],
   });

@@ -269,13 +269,14 @@ export default async function HomePage() {
             return <BlogSection key="blog" data={postList} />;
           case "media":
             return <MediaSection key="media" data={mediaList} />;
+          case "faq":
+            return <FaqSection key="faq" data={faqData} />;
           case "contact":
             return <ContactSection key="contact" data={contactData} />;
           default:
             return null;
         }
       })}
-      <FaqSection data={faqData} />
     </div>
   );
 }

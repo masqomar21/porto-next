@@ -21,6 +21,8 @@ const sectionNames: Record<string, string> = {
   skills: "Main Skills",
   projects: "Featured Projects",
   blog: "Blog Publications",
+  media: "Media Gallery",
+  faq: "FAQ Section",
   contact: "Contact Section",
 };
 
@@ -58,6 +60,8 @@ export default function NavbarAdminPage() {
                 "skills",
                 "projects",
                 "blog",
+                "media",
+                "faq",
                 "contact",
               ],
         );

@@ -23,7 +23,17 @@ const NavbarSchema = new Schema<INavbar>(
     darkImageUrl: { type: String, default: '' },
     sectionOrder: {
       type: [String],
-      default: ['hero', 'about', 'experience', 'skills', 'projects', 'blog', 'contact'],
+      default: [
+        'hero',
+        'about',
+        'experience',
+        'skills',
+        'projects',
+        'blog',
+        'media',
+        'faq',
+        'contact',
+      ],
     },
     navLinks: {
       type: [
