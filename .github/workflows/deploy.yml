@@ -56,7 +56,6 @@ jobs:
           echo "VPS_HOST length: ${{ secrets.VPS_HOST != '' && 'ok' || 'MISSING' }}"
           echo "VPS_PORT length: ${{ secrets.VPS_PORT != '' && 'ok' || 'MISSING (will use 22)' }}"
           echo "VPS_USERNAME length: ${{ secrets.VPS_USERNAME != '' && 'ok' || 'MISSING' }}"
-          echo "VPS_SSH_KEY length: ${{ secrets.VPS_SSH_KEY != '' && 'ok' || 'MISSING' }}"
 
           HOST="${{ secrets.VPS_HOST }}"
           PORT="${{ secrets.VPS_PORT || '22' }}"
@@ -76,6 +75,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          passphrase: ${{ secrets.VPS_SSH_PASSPHRASE }}
           port: ${{ secrets.VPS_PORT || '22' }}
           protocol: tcp
           timeout: 60s
