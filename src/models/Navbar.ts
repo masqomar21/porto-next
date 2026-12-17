@@ -1,10 +1,18 @@
 import { Schema, Document, models, model } from 'mongoose';
 
+export interface NavLink {
+  label: string;
+  href: string;
+  type?: 'section' | 'page';
+  visible?: boolean;
+}
+
 export interface INavbar extends Document {
   title: string;
   imageUrl: string;
   darkImageUrl: string;
   sectionOrder: string[];
+  navLinks?: NavLink[];
   updatedAt: Date;
 }
 
@@ -16,6 +24,18 @@ const NavbarSchema = new Schema<INavbar>(
     sectionOrder: {
       type: [String],
       default: ['hero', 'about', 'experience', 'skills', 'projects', 'blog', 'contact'],
+    },
+    navLinks: {
+      type: [
+        {
+          label: { type: String, required: true },
+          href: { type: String, required: true },
+          type: { type: String, enum: ['section', 'page'], default: 'page' },
+          visible: { type: Boolean, default: true },
+          _id: false,
+        },
+      ],
+      default: [],
     },
   },
   { timestamps: true }
